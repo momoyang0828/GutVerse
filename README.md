@@ -23,8 +23,10 @@ Live deployment link: [https://gut-verse.vercel.app/](https://gut-verse.vercel.a
 - Five simplified bacteria groups
 - Rule-based daily population updates
 - One-click 30-day demo run for selected scenarios
+- Scenario Comparison mode for two side-by-side lifestyle simulations
 - Balance score, diversity score, and dysbiosis warning
 - Timeline history with selected inputs and score changes
+- SVG trend charts for balance and diversity over 30 days
 - Empty states and disabled button states
 - Visible educational disclaimer
 - "How it works" section for reviewers and users
@@ -60,6 +62,19 @@ Use this sequence to test the MVP during a portfolio walkthrough:
 5. Scenario B: select `High Fiber + Exercise`.
 6. Click `Run 30 Days`.
 7. Compare the new timeline and recommendation against the first scenario.
+
+## Scenario Comparison
+
+GutVerse v2 adds a comparison mode for two 30-day scenarios. Scenario A and Scenario B can each use the same six lifestyle inputs. Running both scenarios produces:
+
+- Final balance score for each scenario
+- Final diversity score for each scenario
+- Final warning level for each scenario
+- Final bacteria population values
+- Balance and diversity trend charts
+- A short conservative educational comparison summary
+
+The comparison reuses the same rule-based simulation engine as the main panel. It does not use real medical data, machine learning, or external APIs.
 
 ## Educational Disclaimer
 
@@ -105,8 +120,6 @@ No backend, database, authentication, machine learning service, or external API 
 
 ## Future Roadmap
 
-- Add scenario comparison, such as "high fiber" vs. "high sugar and poor sleep"
-- Add chart-based trend visualization
 - Export a short educational report
 - Improve the rule table with cited educational sources
 - Add backend persistence only after the frontend simulation is stable

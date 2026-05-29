@@ -1,6 +1,7 @@
 import EducationalDisclaimer from "@/components/EducationalDisclaimer";
 import HeroIntro from "@/components/HeroIntro";
 import HowItWorks from "@/components/HowItWorks";
+import ScenarioComparison from "@/components/ScenarioComparison";
 import SimulationPanel from "@/components/SimulationPanel";
 
 export default function Home() {
@@ -10,6 +11,7 @@ export default function Home() {
         <HeroIntro />
         <EducationalDisclaimer />
         <SimulationPanel />
+        <ScenarioComparison />
         <HowItWorks />
       </div>
     </main>
