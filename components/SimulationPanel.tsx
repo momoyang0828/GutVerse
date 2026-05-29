@@ -16,12 +16,24 @@ const speciesColors = [
   "bg-white"
 ];
 
+const inputLabelById = new Map(
+  lifestyleInputs.map((input) => [input.id, input.label])
+);
+
 export default function SimulationPanel() {
   const [state, setState] = useState(createInitialSimulationState);
   const [selectedInputs, setSelectedInputs] = useState<LifestyleInputId[]>([]);
 
   const latestDay = state.history.at(-1);
   const hasSelection = selectedInputs.length > 0;
+  const baselineScores = useMemo(() => {
+    const initialState = createInitialSimulationState();
+
+    return {
+      balanceScore: initialState.balanceScore,
+      diversityScore: initialState.diversityScore
+    };
+  }, []);
 
   const selectedInputLabels = useMemo(
     () =>
@@ -48,6 +60,24 @@ export default function SimulationPanel() {
     setSelectedInputs([]);
   }
 
+  function runThirtyDays() {
+    if (!hasSelection) {
+      return;
+    }
+
+    setState((current) => {
+      let nextState = current;
+
+      // Reuse the same selected scenario for a quick portfolio demo run.
+      for (let day = 0; day < 30; day += 1) {
+        nextState = simulateOneDay(nextState, selectedInputs);
+      }
+
+      return nextState;
+    });
+    setSelectedInputs([]);
+  }
+
   function resetSimulation() {
     setState(createInitialSimulationState());
     setSelectedInputs([]);
@@ -61,15 +91,15 @@ export default function SimulationPanel() {
       <div className="flex flex-col gap-4 border-b border-ink/10 pb-5 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-moss">
-            Simulation panel
+            Interactive simulation panel
           </p>
           <h2 className="mt-2 text-2xl font-semibold tracking-normal text-ink sm:text-3xl">
-            Run a simplified ecosystem day
+            Choose a scenario and run the model
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink/65 sm:text-base">
-            Select lifestyle inputs, run one simulated day, and compare how the
-            model shifts each bacteria group. The rules are intentionally small
-            and educational.
+            Select lifestyle inputs, then run one day or a 30-day demo to see
+            day-by-day score changes. The rules are intentionally small and
+            educational.
           </p>
         </div>
 
@@ -116,10 +146,13 @@ export default function SimulationPanel() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-ink/10 bg-paper p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="rounded-lg border border-moss/25 bg-mint/35 p-4">
+            <div className="flex flex-col gap-4">
               <div>
-                <p className="text-sm font-semibold text-ink">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-moss">
+                  Scenario controls
+                </p>
+                <p className="mt-2 text-sm font-semibold text-ink">
                   {hasSelection
                     ? selectedInputLabels.join(", ")
                     : "No lifestyle inputs selected"}
@@ -131,11 +164,11 @@ export default function SimulationPanel() {
                 </p>
               </div>
 
-              <div className="flex gap-2">
+              <div className="grid gap-2 sm:grid-cols-[0.7fr_1fr_1fr]">
                 <button
                   type="button"
                   onClick={resetSimulation}
-                  className="rounded-md border border-ink/15 bg-white px-4 py-2 text-sm font-semibold text-ink/70 transition hover:border-ink/30 hover:text-ink"
+                  className="rounded-md border border-ink/15 bg-white px-4 py-3 text-sm font-semibold text-ink/70 transition hover:border-ink/30 hover:text-ink"
                 >
                   Reset
                 </button>
@@ -143,9 +176,17 @@ export default function SimulationPanel() {
                   type="button"
                   onClick={runSimulationDay}
                   disabled={!hasSelection}
-                  className="rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-moss disabled:cursor-not-allowed disabled:bg-ink/25 disabled:text-white/75"
+                  className="rounded-md bg-ink px-4 py-3 text-sm font-semibold text-white transition hover:bg-moss disabled:cursor-not-allowed disabled:bg-ink/25 disabled:text-white/75"
                 >
                   Simulate day
+                </button>
+                <button
+                  type="button"
+                  onClick={runThirtyDays}
+                  disabled={!hasSelection}
+                  className="rounded-md bg-coral px-4 py-3 text-sm font-semibold text-white transition hover:bg-coral/85 disabled:cursor-not-allowed disabled:bg-coral/25 disabled:text-white/75"
+                >
+                  Run 30 Days
                 </button>
               </div>
             </div>
@@ -182,9 +223,9 @@ export default function SimulationPanel() {
               );
             })}
 
-            <div className="absolute bottom-4 left-4 right-4 rounded-lg border border-white/80 bg-white/85 p-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-moss">
-                Educational recommendation
+            <div className="absolute bottom-4 left-4 right-4 rounded-lg border border-moss/20 bg-white p-4 shadow-soft">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-coral">
+                Recommendation insight
               </p>
               <p className="mt-2 text-sm leading-6 text-ink/70">
                 {state.latestRecommendation?.text ??
@@ -232,16 +273,91 @@ export default function SimulationPanel() {
           </div>
 
           <div className="rounded-lg border border-ink/10 bg-mist p-4">
-            <p className="text-sm font-semibold text-ink">Timeline state</p>
-            <p className="mt-1 text-sm leading-6 text-ink/60">
-              {latestDay
-                ? `Last saved day: ${latestDay.day} with ${latestDay.selectedInputs.length} selected input(s).`
-                : "No simulated days yet. Results will appear after the first run."}
-            </p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  Timeline history
+                </p>
+                <p className="mt-1 text-sm leading-6 text-ink/60">
+                  {latestDay
+                    ? `Showing the latest ${Math.min(state.history.length, 8)} of ${state.history.length} simulated day(s).`
+                    : "No simulated days yet. Results will appear after the first run."}
+                </p>
+              </div>
+              <span className="rounded-md border border-ink/10 bg-white px-3 py-1 text-xs font-semibold text-ink/55">
+                Score changes
+              </span>
+            </div>
+
+            {state.history.length > 0 ? (
+              <div className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1">
+                {state.history.slice(-8).map((dayResult, visibleIndex, days) => {
+                  const absoluteIndex =
+                    state.history.length - days.length + visibleIndex;
+                  const previous =
+                    absoluteIndex === 0
+                      ? baselineScores
+                      : state.history[absoluteIndex - 1];
+                  const balanceDelta =
+                    dayResult.balanceScore - previous.balanceScore;
+                  const diversityDelta =
+                    dayResult.diversityScore - previous.diversityScore;
+
+                  return (
+                    <div
+                      key={dayResult.day}
+                      className="rounded-md border border-ink/10 bg-white px-3 py-3"
+                    >
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                          <p className="text-sm font-semibold text-ink">
+                            Day {dayResult.day}
+                          </p>
+                          <p className="mt-1 text-xs leading-5 text-ink/55">
+                            {formatInputLabels(dayResult.selectedInputs)}
+                          </p>
+                        </div>
+                        <div className="flex gap-2 text-xs font-semibold tabular-nums">
+                          <DeltaPill label="Balance" value={balanceDelta} />
+                          <DeltaPill label="Diversity" value={diversityDelta} />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function formatInputLabels(inputIds: LifestyleInputId[]) {
+  if (inputIds.length === 0) {
+    return "No inputs";
+  }
+
+  return inputIds
+    .map((inputId) => inputLabelById.get(inputId) ?? inputId)
+    .join(", ");
+}
+
+function DeltaPill({ label, value }: { label: string; value: number }) {
+  const sign = value > 0 ? "+" : "";
+  const tone =
+    value > 0
+      ? "border-moss/20 bg-mint text-moss"
+      : value < 0
+        ? "border-coral/20 bg-coral/10 text-coral"
+        : "border-ink/10 bg-paper text-ink/55";
+
+  return (
+    <span className={["rounded-md border px-2 py-1", tone].join(" ")}>
+      {label} {sign}
+      {value}
+    </span>
   );
 }
 
